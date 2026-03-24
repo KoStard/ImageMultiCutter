@@ -234,6 +234,9 @@ export class CanvasEditor {
 
       if (this.resizing && this.selection && this.img) {
         const p = this.screenToImage(x, y);
+        // Clamp cursor to image bounds before any computation
+        p.x = Math.max(0, Math.min(this.img.width, p.x));
+        p.y = Math.max(0, Math.min(this.img.height, p.y));
         const a = this.resizeAnchor;
         const h = this.resizeHandle!;
         const s = this.selection;
@@ -253,22 +256,24 @@ export class CanvasEditor {
             x2 = Math.max(a.x, p.x); y2 = Math.max(a.y, p.y);
           }
         } else {
-          // Constrained mode: all handles enforce ratio from anchor
-          // Determine primary axis from handle type
+          // Constrained mode: compute from primary axis, limit secondary to image bounds
           if (h === 'n' || h === 's') {
             const ch = Math.abs(p.y - a.y);
-            const cw = ch * this.aspectRatio;
-            x1 = a.x - cw / 2; x2 = a.x + cw / 2;
-            // Keep centered on original x midpoint
+            let cw = ch * this.aspectRatio;
             const mid = s.x + s.w / 2;
+            // Limit width so it doesn't exceed image bounds
+            cw = Math.min(cw, mid * 2, (this.img.width - mid) * 2);
+            const nh = cw / this.aspectRatio;
             x1 = mid - cw / 2; x2 = mid + cw / 2;
-            y1 = Math.min(a.y, p.y); y2 = Math.max(a.y, p.y);
+            if (p.y < a.y) { y1 = a.y - nh; y2 = a.y; } else { y1 = a.y; y2 = a.y + nh; }
           } else if (h === 'w' || h === 'e') {
             const cw = Math.abs(p.x - a.x);
-            const ch = cw / this.aspectRatio;
-            x1 = Math.min(a.x, p.x); x2 = Math.max(a.x, p.x);
+            let ch = cw / this.aspectRatio;
             const mid = s.y + s.h / 2;
+            ch = Math.min(ch, mid * 2, (this.img.height - mid) * 2);
+            const nw = ch * this.aspectRatio;
             y1 = mid - ch / 2; y2 = mid + ch / 2;
+            if (p.x < a.x) { x1 = a.x - nw; x2 = a.x; } else { x1 = a.x; x2 = a.x + nw; }
           } else {
             // Corner
             x1 = Math.min(a.x, p.x); y1 = Math.min(a.y, p.y);
@@ -286,21 +291,6 @@ export class CanvasEditor {
           }
         }
 
-        // Clamp to image bounds, then re-enforce ratio if needed
-        x1 = Math.max(0, x1); y1 = Math.max(0, y1);
-        x2 = Math.min(this.img.width, x2); y2 = Math.min(this.img.height, y2);
-        if (this.aspectRatio) {
-          let cw = x2 - x1, ch = y2 - y1;
-          if (cw > 0 && ch > 0) {
-            if (cw / ch > this.aspectRatio) cw = ch * this.aspectRatio;
-            else ch = cw / this.aspectRatio;
-            // Shrink toward anchor side
-            if (h.includes('w') || (h === 'n' || h === 's')) { x2 = x1 + cw; } else { x1 = x2 - cw; }
-            // For side handles that computed from anchor
-            if (h === 'n') y1 = y2 - ch; else y2 = y1 + ch;
-            if (h === 'w') x1 = x2 - cw; else if (h === 'e') x2 = x1 + cw;
-          }
-        }
         x1 = Math.round(x1); y1 = Math.round(y1);
         x2 = Math.round(x2); y2 = Math.round(y2);
 
@@ -321,41 +311,37 @@ export class CanvasEditor {
         return;
       }
 
-      if (this.dragging) {
-        const sx = Math.min(this.dragStart.x, x);
-        const sy = Math.min(this.dragStart.y, y);
-        let sw = Math.abs(x - this.dragStart.x);
-        let sh = Math.abs(y - this.dragStart.y);
+      if (this.dragging && this.img) {
+        // Clamp cursor to image bounds in screen space
+        const imgTL = this.imageToScreen(0, 0);
+        const imgBR = this.imageToScreen(this.img.width, this.img.height);
+        const cx = Math.max(imgTL.x, Math.min(imgBR.x, x));
+        const cy = Math.max(imgTL.y, Math.min(imgBR.y, y));
+        const csx = Math.max(imgTL.x, Math.min(imgBR.x, this.dragStart.x));
+        const csy = Math.max(imgTL.y, Math.min(imgBR.y, this.dragStart.y));
+
+        const sx = Math.min(csx, cx);
+        const sy = Math.min(csy, cy);
+        let sw = Math.abs(cx - csx);
+        let sh = Math.abs(cy - csy);
 
         // Enforce aspect ratio constraint
         if (this.aspectRatio && sh > 0) {
           const targetW = sh * this.aspectRatio;
-          if (targetW <= sw) {
-            sw = targetW; // constrain width
-          } else {
-            sh = sw / this.aspectRatio; // constrain height
-          }
+          if (targetW <= sw) sw = targetW;
+          else sh = sw / this.aspectRatio;
         }
 
         const topLeft = this.screenToImage(sx, sy);
         const bottomRight = this.screenToImage(sx + sw, sy + sh);
 
-        if (this.img) {
-          let ix = Math.max(0, topLeft.x);
-          let iy = Math.max(0, topLeft.y);
-          let iw = Math.min(bottomRight.x, this.img.width) - ix;
-          let ih = Math.min(bottomRight.y, this.img.height) - iy;
-          if (this.aspectRatio && iw > 0 && ih > 0) {
-            if (iw / ih > this.aspectRatio) iw = ih * this.aspectRatio;
-            else ih = iw / this.aspectRatio;
-          }
-          this.selection = {
-            x: Math.round(ix), y: Math.round(iy),
-            w: Math.round(iw), h: Math.round(ih),
-          };
-          if (this.selection.w > 0 && this.selection.h > 0) {
-            this.onSelectionChange?.(this.selection);
-          }
+        this.selection = {
+          x: Math.round(topLeft.x), y: Math.round(topLeft.y),
+          w: Math.round(bottomRight.x - topLeft.x),
+          h: Math.round(bottomRight.y - topLeft.y),
+        };
+        if (this.selection.w > 0 && this.selection.h > 0) {
+          this.onSelectionChange?.(this.selection);
         }
         this.draw();
       }
