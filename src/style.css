@@ -227,7 +227,12 @@ button.danger:hover { background: var(--danger); color: #fff; }
   background: var(--surface2);
   border-radius: 6px;
   margin-bottom: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  border: 2px solid transparent;
 }
+.subimage-item:hover { border-color: var(--border); }
+.subimage-item.editing { border-color: var(--accent); }
 .subimage-item img {
   width: 60px;
   height: 60px;

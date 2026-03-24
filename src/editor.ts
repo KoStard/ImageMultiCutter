@@ -75,7 +75,12 @@ export class CanvasEditor {
   }
 
   addExistingRect(r: Rect) {
-    this.existingRects.push(r);
+    this.existingRects.push({ ...r });
+    this.draw();
+  }
+
+  updateExistingRect(index: number, r: Rect) {
+    this.existingRects[index] = { ...r };
     this.draw();
   }
 
@@ -85,6 +90,12 @@ export class CanvasEditor {
   }
 
   getSelection(): Rect | null { return this.selection; }
+
+  setSelection(rect: Rect) {
+    this.selection = { ...rect };
+    this.draw();
+    this.onSelectionChange?.(this.selection);
+  }
 
   clearSelection() {
     this.selection = null;

@@ -13,6 +13,7 @@ interface SubImage {
 let currentImg: HTMLImageElement | null = null;
 let currentName = '';
 let subimages: SubImage[] = [];
+let editingIndex = -1;
 let editor: CanvasEditor;
 let preview: PreviewViewer;
 
@@ -30,6 +31,16 @@ function init() {
   setupToolbar();
   setupPreviewControls();
   renderRecent();
+
+  // Restore editor from URL hash
+  const hashMatch = location.hash.match(/^#edit=(.+)/);
+  if (hashMatch) {
+    const name = decodeURIComponent(hashMatch[1]);
+    const recent = loadRecent().find(r => r.name.replace(/\.[^.]+$/, '') === name);
+    if (recent) {
+      imageFromDataUrl(recent.fullDataUrl).then(img => openEditor(img, recent.name));
+    }
+  }
 }
 
 function setupUpload() {
@@ -68,6 +79,7 @@ function openEditor(img: HTMLImageElement, name: string) {
   $('upload-section').classList.add('hidden');
   $('editor-section').classList.remove('hidden');
   $('image-info').textContent = `${name} — ${img.width}×${img.height}`;
+  location.hash = `edit=${encodeURIComponent(currentName)}`;
 
   // Double rAF ensures the browser has fully laid out the unhidden section
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -86,6 +98,7 @@ function goBack() {
   $('editor-section').classList.add('hidden');
   currentImg = null;
   subimages = [];
+  history.replaceState(null, '', location.pathname);
   renderRecent();
 }
 
@@ -104,6 +117,14 @@ function hidePreview() {
 }
 
 async function addSubimage() {
+  if (editingIndex >= 0) {
+    await updateEditedSubimage();
+    editingIndex = -1;
+    editor.clearSelection();
+    hidePreview();
+    $('btn-add-subimage').textContent = '+ Add Subimage';
+    return;
+  }
   const rect = editor.getSelection();
   if (!rect || !currentImg) return;
 
@@ -119,13 +140,18 @@ async function addSubimage() {
   hidePreview();
   renderSubimages();
   persistCrops();
+  editingIndex = -1;
+  $('btn-add-subimage').textContent = '+ Add Subimage';
 }
 
 function removeSubimage(index: number) {
   subimages.splice(index, 1);
   editor.removeExistingRect(index);
-  // Rename remaining
   subimages.forEach((s, i) => { s.name = `${currentName}_crop_${i + 1}.png`; });
+  editingIndex = -1;
+  $('btn-add-subimage').textContent = '+ Add Subimage';
+  editor.clearSelection();
+  hidePreview();
   renderSubimages();
   persistCrops();
 }
@@ -149,6 +175,28 @@ async function restoreCrops() {
   if (rects.length) renderSubimages();
 }
 
+function selectSubimage(index: number) {
+  editingIndex = index;
+  const s = subimages[index];
+  editor.setSelection(s.rect);
+  $('btn-add-subimage').textContent = '✓ Update Subimage';
+  renderSubimages();
+}
+
+async function updateEditedSubimage() {
+  if (editingIndex < 0 || !currentImg) return;
+  const rect = editor.getSelection();
+  if (!rect || rect.w < 2 || rect.h < 2) return;
+  const s = subimages[editingIndex];
+  s.rect = { ...rect };
+  const canvas = cropToCanvas(currentImg, rect);
+  s.blob = await canvasToBlob(canvas);
+  s.thumbUrl = canvas.toDataURL('image/png');
+  editor.updateExistingRect(editingIndex, rect);
+  persistCrops();
+  renderSubimages();
+}
+
 async function downloadSingle(index: number) {
   const s = subimages[index];
   downloadBlob(s.blob, s.name);
@@ -168,7 +216,7 @@ function renderSubimages() {
   dlAll.classList.toggle('hidden', subimages.length === 0);
 
   list.innerHTML = subimages.map((s, i) => `
-    <div class="subimage-item" data-index="${i}">
+    <div class="subimage-item${i === editingIndex ? ' editing' : ''}" data-index="${i}">
       <img src="${s.thumbUrl}" alt="${s.name}" />
       <div class="subimage-meta">
         <div class="name">${s.name}</div>
@@ -182,10 +230,13 @@ function renderSubimages() {
   `).join('');
 
   list.querySelectorAll('.dl-btn').forEach((btn, i) => {
-    btn.addEventListener('click', () => downloadSingle(i));
+    btn.addEventListener('click', (e) => { e.stopPropagation(); downloadSingle(i); });
   });
   list.querySelectorAll('.rm-btn').forEach((btn, i) => {
-    btn.addEventListener('click', () => removeSubimage(i));
+    btn.addEventListener('click', (e) => { e.stopPropagation(); removeSubimage(i); });
+  });
+  list.querySelectorAll('.subimage-item').forEach((el, i) => {
+    el.addEventListener('click', () => selectSubimage(i));
   });
 }
 
