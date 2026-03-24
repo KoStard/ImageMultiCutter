@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ImageMultiCutter</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>✂️ ImageMultiCutter</h1>
+      <p class="subtitle">Upload an image, draw rectangles to extract subimages</p>
+    </header>
+
+    <section id="upload-section">
+      <div id="drop-zone">
+        <input type="file" id="file-input" accept="image/*" />
+        <p>Drop an image here or <label for="file-input" class="link">browse</label></p>
+      </div>
+      <div id="recent-images"></div>
+    </section>
+
+    <section id="editor-section" class="hidden">
+      <div id="editor-toolbar">
+        <button id="btn-back" title="Back to upload">← Back</button>
+        <span id="image-info"></span>
+        <div class="toolbar-right">
+          <div id="aspect-toggle" class="toggle-group">
+            <button class="toggle-btn active" data-mode="free" title="Free aspect ratio">Free</button>
+            <button class="toggle-btn" data-mode="landscape" title="Landscape (w ≥ h)">▬ Land</button>
+            <button class="toggle-btn" data-mode="portrait" title="Portrait (h ≥ w)">▮ Port</button>
+          </div>
+          <button id="btn-zoom-in" title="Zoom in">🔍+</button>
+          <button id="btn-zoom-out" title="Zoom out">🔍−</button>
+          <button id="btn-zoom-fit" title="Fit to view">Fit</button>
+        </div>
+      </div>
+      <div id="editor-layout">
+        <div id="canvas-container">
+          <canvas id="main-canvas"></canvas>
+        </div>
+        <div id="sidebar">
+          <div id="preview-section" class="hidden">
+            <h3>Preview</h3>
+            <div id="preview-container">
+              <canvas id="preview-canvas"></canvas>
+            </div>
+            <div id="preview-info"></div>
+            <div id="preview-controls">
+              <button id="btn-zoom-preview-in" title="Zoom preview in">🔍+</button>
+              <button id="btn-zoom-preview-out" title="Zoom preview out">🔍−</button>
+              <button id="btn-zoom-preview-fit" title="Fit preview">Fit</button>
+            </div>
+            <button id="btn-add-subimage" class="primary">+ Add Subimage</button>
+          </div>
+          <div id="subimages-section">
+            <div id="subimages-header">
+              <h3>Subimages <span id="subimage-count">(0)</span></h3>
+              <button id="btn-download-all" class="hidden" title="Download all as ZIP">📦 Download All</button>
+            </div>
+            <div id="subimages-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
