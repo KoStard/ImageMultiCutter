@@ -94,6 +94,18 @@ export class CanvasEditor {
 
   setAspectRatio(ratio: number | null) {
     this.aspectRatio = ratio;
+    if (ratio && this.selection && this.img) {
+      const s = this.selection;
+      const cx = s.x + s.w / 2, cy = s.y + s.h / 2;
+      let w = s.w, h = s.h;
+      if (w / h > ratio) w = h * ratio; else h = w / ratio;
+      s.x = Math.max(0, Math.min(this.img.width - w, Math.round(cx - w / 2)));
+      s.y = Math.max(0, Math.min(this.img.height - h, Math.round(cy - h / 2)));
+      s.w = Math.round(w);
+      s.h = Math.round(h);
+      this.onSelectionChange?.(s);
+      this.draw();
+    }
   }
 
   // Convert screen coords to image coords
@@ -228,32 +240,48 @@ export class CanvasEditor {
 
         let x1: number, y1: number, x2: number, y2: number;
 
-        if (h === 'n' || h === 's') {
-          // Vertical edge: only change y, keep x span
-          x1 = s.x;
-          x2 = s.x + s.w;
-          y1 = Math.min(a.y, p.y);
-          y2 = Math.max(a.y, p.y);
-        } else if (h === 'w' || h === 'e') {
-          // Horizontal edge: only change x, keep y span
-          y1 = s.y;
-          y2 = s.y + s.h;
-          x1 = Math.min(a.x, p.x);
-          x2 = Math.max(a.x, p.x);
+        if (!this.aspectRatio) {
+          // Free mode: side handles move one axis only
+          if (h === 'n' || h === 's') {
+            x1 = s.x; x2 = s.x + s.w;
+            y1 = Math.min(a.y, p.y); y2 = Math.max(a.y, p.y);
+          } else if (h === 'w' || h === 'e') {
+            y1 = s.y; y2 = s.y + s.h;
+            x1 = Math.min(a.x, p.x); x2 = Math.max(a.x, p.x);
+          } else {
+            x1 = Math.min(a.x, p.x); y1 = Math.min(a.y, p.y);
+            x2 = Math.max(a.x, p.x); y2 = Math.max(a.y, p.y);
+          }
         } else {
-          // Corner: both axes from anchor
-          x1 = Math.min(a.x, p.x);
-          y1 = Math.min(a.y, p.y);
-          x2 = Math.max(a.x, p.x);
-          y2 = Math.max(a.y, p.y);
-          if (this.aspectRatio && (x2 - x1) > 0 && (y2 - y1) > 0) {
+          // Constrained mode: all handles enforce ratio from anchor
+          // Determine primary axis from handle type
+          if (h === 'n' || h === 's') {
+            const ch = Math.abs(p.y - a.y);
+            const cw = ch * this.aspectRatio;
+            x1 = a.x - cw / 2; x2 = a.x + cw / 2;
+            // Keep centered on original x midpoint
+            const mid = s.x + s.w / 2;
+            x1 = mid - cw / 2; x2 = mid + cw / 2;
+            y1 = Math.min(a.y, p.y); y2 = Math.max(a.y, p.y);
+          } else if (h === 'w' || h === 'e') {
+            const cw = Math.abs(p.x - a.x);
+            const ch = cw / this.aspectRatio;
+            x1 = Math.min(a.x, p.x); x2 = Math.max(a.x, p.x);
+            const mid = s.y + s.h / 2;
+            y1 = mid - ch / 2; y2 = mid + ch / 2;
+          } else {
+            // Corner
+            x1 = Math.min(a.x, p.x); y1 = Math.min(a.y, p.y);
+            x2 = Math.max(a.x, p.x); y2 = Math.max(a.y, p.y);
             const cw = x2 - x1, ch = y2 - y1;
-            if (cw / ch > this.aspectRatio) {
-              const nw = ch * this.aspectRatio;
-              if (p.x < a.x) x1 = x2 - nw; else x2 = x1 + nw;
-            } else {
-              const nh = cw / this.aspectRatio;
-              if (p.y < a.y) y1 = y2 - nh; else y2 = y1 + nh;
+            if (cw > 0 && ch > 0) {
+              if (cw / ch > this.aspectRatio) {
+                const nw = ch * this.aspectRatio;
+                if (p.x < a.x) x1 = x2 - nw; else x2 = x1 + nw;
+              } else {
+                const nh = cw / this.aspectRatio;
+                if (p.y < a.y) y1 = y2 - nh; else y2 = y1 + nh;
+              }
             }
           }
         }
