@@ -269,3 +269,29 @@ button.danger:hover { background: var(--danger); color: #fff; }
   }
   #canvas-container { height: 50vh; }
 }
+
+/* Lightbox */
+#lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#lightbox.hidden { display: none !important; }
+#lightbox img {
+  max-width: 95vw;
+  max-height: 95vh;
+  object-fit: contain;
+  border-radius: var(--radius);
+}
+#lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  font-size: 1.2rem;
+  padding: 8px 14px;
+  z-index: 1001;
+}

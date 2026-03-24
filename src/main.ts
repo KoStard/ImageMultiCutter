@@ -32,6 +32,11 @@ function init() {
   setupPreviewControls();
   renderRecent();
 
+  // Lightbox controls
+  $('lightbox-close').addEventListener('click', closeLightbox);
+  $('lightbox').addEventListener('click', (e) => { if (e.target === $('lightbox')) closeLightbox(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lightbox').classList.contains('hidden')) closeLightbox(); });
+
   // Restore editor from URL hash
   const hashMatch = location.hash.match(/^#edit=(.+)/);
   if (hashMatch) {
@@ -223,12 +228,16 @@ function renderSubimages() {
         <div>${s.rect.w}×${s.rect.h}</div>
       </div>
       <div class="subimage-actions">
+        <button class="zoom-btn" title="Zoom">🔍</button>
         <button class="dl-btn" title="Download">💾</button>
         <button class="rm-btn danger" title="Remove">✕</button>
       </div>
     </div>
   `).join('');
 
+  list.querySelectorAll('.zoom-btn').forEach((btn, i) => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); openLightbox(i); });
+  });
   list.querySelectorAll('.dl-btn').forEach((btn, i) => {
     btn.addEventListener('click', (e) => { e.stopPropagation(); downloadSingle(i); });
   });
@@ -238,6 +247,19 @@ function renderSubimages() {
   list.querySelectorAll('.subimage-item').forEach((el, i) => {
     el.addEventListener('click', () => selectSubimage(i));
   });
+}
+
+function openLightbox(index: number) {
+  const lb = $('lightbox');
+  $<HTMLImageElement>('lightbox-img').src = URL.createObjectURL(subimages[index].blob);
+  lb.classList.remove('hidden');
+  lb.focus();
+}
+
+function closeLightbox() {
+  const img = $<HTMLImageElement>('lightbox-img');
+  URL.revokeObjectURL(img.src);
+  $('lightbox').classList.add('hidden');
 }
 
 function renderRecent() {
