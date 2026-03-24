@@ -286,11 +286,23 @@ export class CanvasEditor {
           }
         }
 
-        // Clamp to image bounds
-        x1 = Math.max(0, Math.round(x1));
-        y1 = Math.max(0, Math.round(y1));
-        x2 = Math.min(this.img.width, Math.round(x2));
-        y2 = Math.min(this.img.height, Math.round(y2));
+        // Clamp to image bounds, then re-enforce ratio if needed
+        x1 = Math.max(0, x1); y1 = Math.max(0, y1);
+        x2 = Math.min(this.img.width, x2); y2 = Math.min(this.img.height, y2);
+        if (this.aspectRatio) {
+          let cw = x2 - x1, ch = y2 - y1;
+          if (cw > 0 && ch > 0) {
+            if (cw / ch > this.aspectRatio) cw = ch * this.aspectRatio;
+            else ch = cw / this.aspectRatio;
+            // Shrink toward anchor side
+            if (h.includes('w') || (h === 'n' || h === 's')) { x2 = x1 + cw; } else { x1 = x2 - cw; }
+            // For side handles that computed from anchor
+            if (h === 'n') y1 = y2 - ch; else y2 = y1 + ch;
+            if (h === 'w') x1 = x2 - cw; else if (h === 'e') x2 = x1 + cw;
+          }
+        }
+        x1 = Math.round(x1); y1 = Math.round(y1);
+        x2 = Math.round(x2); y2 = Math.round(y2);
 
         this.selection = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
         if (this.selection.w > 0 && this.selection.h > 0) {
@@ -329,11 +341,17 @@ export class CanvasEditor {
         const bottomRight = this.screenToImage(sx + sw, sy + sh);
 
         if (this.img) {
+          let ix = Math.max(0, topLeft.x);
+          let iy = Math.max(0, topLeft.y);
+          let iw = Math.min(bottomRight.x, this.img.width) - ix;
+          let ih = Math.min(bottomRight.y, this.img.height) - iy;
+          if (this.aspectRatio && iw > 0 && ih > 0) {
+            if (iw / ih > this.aspectRatio) iw = ih * this.aspectRatio;
+            else ih = iw / this.aspectRatio;
+          }
           this.selection = {
-            x: Math.max(0, Math.round(topLeft.x)),
-            y: Math.max(0, Math.round(topLeft.y)),
-            w: Math.round(Math.min(bottomRight.x, this.img.width) - Math.max(0, topLeft.x)),
-            h: Math.round(Math.min(bottomRight.y, this.img.height) - Math.max(0, topLeft.y)),
+            x: Math.round(ix), y: Math.round(iy),
+            w: Math.round(iw), h: Math.round(ih),
           };
           if (this.selection.w > 0 && this.selection.h > 0) {
             this.onSelectionChange?.(this.selection);
