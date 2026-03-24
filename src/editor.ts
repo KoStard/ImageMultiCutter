@@ -8,8 +8,7 @@ export interface Viewport {
   zoom: number;
 }
 
-export type AspectMode = 'free' | 'landscape' | 'portrait';
-
+// w/h ratio: null = free, e.g. 1.414 for A4 landscape, 0.707 for A4 portrait
 export class CanvasEditor {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -24,10 +23,10 @@ export class CanvasEditor {
   private moveOffset = { x: 0, y: 0 };
   private resizing = false;
   private resizeHandle: string | null = null;
-  private resizeAnchor = { x: 0, y: 0 }; // fixed corner in image coords
+  private resizeAnchor = { x: 0, y: 0 };
   private lastEscTime = 0;
   private existingRects: Rect[] = [];
-  private aspectMode: AspectMode = 'free';
+  private aspectRatio: number | null = null; // w/h ratio, null = free
 
   onSelectionChange?: (rect: Rect | null) => void;
 
@@ -92,8 +91,8 @@ export class CanvasEditor {
     this.onSelectionChange?.(null);
   }
 
-  setAspectMode(mode: AspectMode) {
-    this.aspectMode = mode;
+  setAspectRatio(ratio: number | null) {
+    this.aspectRatio = ratio;
   }
 
   // Convert screen coords to image coords
@@ -246,6 +245,16 @@ export class CanvasEditor {
           y1 = Math.min(a.y, p.y);
           x2 = Math.max(a.x, p.x);
           y2 = Math.max(a.y, p.y);
+          if (this.aspectRatio && (x2 - x1) > 0 && (y2 - y1) > 0) {
+            const cw = x2 - x1, ch = y2 - y1;
+            if (cw / ch > this.aspectRatio) {
+              const nw = ch * this.aspectRatio;
+              if (p.x < a.x) x1 = x2 - nw; else x2 = x1 + nw;
+            } else {
+              const nh = cw / this.aspectRatio;
+              if (p.y < a.y) y1 = y2 - nh; else y2 = y1 + nh;
+            }
+          }
         }
 
         // Clamp to image bounds
@@ -277,13 +286,14 @@ export class CanvasEditor {
         let sw = Math.abs(x - this.dragStart.x);
         let sh = Math.abs(y - this.dragStart.y);
 
-        // Enforce aspect constraint
-        if (this.aspectMode === 'landscape' && sh > 0) {
-          const ratio = sw / sh;
-          if (ratio < 1) sw = sh; // force w >= h
-        } else if (this.aspectMode === 'portrait' && sw > 0) {
-          const ratio = sw / sh;
-          if (ratio > 1) sh = sw; // force h >= w
+        // Enforce aspect ratio constraint
+        if (this.aspectRatio && sh > 0) {
+          const targetW = sh * this.aspectRatio;
+          if (targetW <= sw) {
+            sw = targetW; // constrain width
+          } else {
+            sh = sw / this.aspectRatio; // constrain height
+          }
         }
 
         const topLeft = this.screenToImage(sx, sy);

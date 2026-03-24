@@ -1,4 +1,4 @@
-import { CanvasEditor, Rect, AspectMode } from './editor';
+import { CanvasEditor, Rect } from './editor';
 import { PreviewViewer } from './preview';
 import { cropToCanvas, canvasToBlob, downloadBlob, downloadAllAsZip } from './crop';
 import { saveRecent, loadRecent, imageFromDataUrl } from './storage';
@@ -196,14 +196,25 @@ function setupToolbar() {
   $('btn-add-subimage').addEventListener('click', addSubimage);
   $('btn-download-all').addEventListener('click', downloadAll);
 
-  // Aspect ratio toggle
-  const toggleBtns = document.querySelectorAll('#aspect-toggle .toggle-btn');
-  toggleBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      toggleBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      editor.setAspectMode((btn as HTMLElement).dataset.mode as AspectMode);
-    });
+  // Aspect ratio controls
+  const ratioSelect = $<HTMLSelectElement>('ratio-select');
+  let isPortrait = false;
+
+  const applyRatio = () => {
+    const val = ratioSelect.value;
+    if (val === 'free') {
+      editor.setAspectRatio(null);
+    } else {
+      const base = parseFloat(val);
+      editor.setAspectRatio(isPortrait ? 1 / base : base);
+    }
+  };
+
+  ratioSelect.addEventListener('change', applyRatio);
+  $('btn-flip-ratio').addEventListener('click', () => {
+    isPortrait = !isPortrait;
+    $('btn-flip-ratio').textContent = isPortrait ? '▮ Port' : '▬ Land';
+    applyRatio();
   });
 }
 

@@ -26,10 +26,17 @@
         <button id="btn-back" title="Back to upload">← Back</button>
         <span id="image-info"></span>
         <div class="toolbar-right">
-          <div id="aspect-toggle" class="toggle-group">
-            <button class="toggle-btn active" data-mode="free" title="Free aspect ratio">Free</button>
-            <button class="toggle-btn" data-mode="landscape" title="Landscape (w ≥ h)">▬ Land</button>
-            <button class="toggle-btn" data-mode="portrait" title="Portrait (h ≥ w)">▮ Port</button>
+          <div class="ratio-group">
+            <select id="ratio-select" title="Aspect ratio">
+              <option value="free">Free</option>
+              <option value="1">Square 1:1</option>
+              <option value="1.4142">A4</option>
+              <option value="1.2941">Letter</option>
+              <option value="1.7778">16:9</option>
+              <option value="1.3333">4:3</option>
+              <option value="1.5">3:2</option>
+            </select>
+            <button id="btn-flip-ratio" class="flip-btn" title="Flip landscape ↔ portrait">⇄</button>
           </div>
           <button id="btn-zoom-in" title="Zoom in">🔍+</button>
           <button id="btn-zoom-out" title="Zoom out">🔍−</button>

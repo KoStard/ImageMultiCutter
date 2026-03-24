@@ -119,26 +119,29 @@ button.danger:hover { background: var(--danger); color: #fff; }
 #image-info { color: var(--text-dim); font-size: 0.85rem; flex: 1; }
 .toolbar-right { display: flex; gap: 6px; align-items: center; }
 
-.toggle-group {
+.ratio-group {
   display: flex;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
+  align-items: center;
+  gap: 4px;
   margin-right: 6px;
 }
-.toggle-btn {
-  border: none;
-  border-radius: 0;
-  border-right: 1px solid var(--border);
-  padding: 6px 10px;
-  font-size: 0.78rem;
+.ratio-group select {
   background: var(--surface2);
-  color: var(--text-dim);
-  transition: background 0.15s, color 0.15s;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  outline: none;
 }
-.toggle-btn:last-child { border-right: none; }
-.toggle-btn:hover { background: var(--border); color: var(--text); }
-.toggle-btn.active { background: var(--accent); color: #fff; }
+.ratio-group select:hover { border-color: var(--accent); }
+.ratio-group select:focus { border-color: var(--accent); }
+.flip-btn {
+  padding: 6px 8px;
+  font-size: 0.9rem;
+  line-height: 1;
+}
 
 #editor-layout {
   display: grid;
