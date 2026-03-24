@@ -250,7 +250,7 @@ button.danger:hover { background: var(--danger); color: #fff; }
   font-weight: 500;
   font-size: 0.85rem;
 }
-.subimage-actions { display: flex; gap: 4px; }
+.subimage-actions { display: flex; gap: 4px; flex-shrink: 0; }
 .subimage-actions button { padding: 5px 8px; font-size: 0.75rem; }
 
 /* Selection overlay on canvas */

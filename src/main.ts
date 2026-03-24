@@ -217,9 +217,9 @@ function renderSubimages() {
 
   list.innerHTML = subimages.map((s, i) => `
     <div class="subimage-item${i === editingIndex ? ' editing' : ''}" data-index="${i}">
-      <img src="${s.thumbUrl}" alt="${s.name}" />
+      <img src="${s.thumbUrl}" alt="Crop ${i + 1}" />
       <div class="subimage-meta">
-        <div class="name">${s.name}</div>
+        <div class="name">#${i + 1}</div>
         <div>${s.rect.w}×${s.rect.h}</div>
       </div>
       <div class="subimage-actions">
