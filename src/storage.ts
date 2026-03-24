@@ -1,6 +1,9 @@
 const STORAGE_KEY = 'imc_recent_images';
+const CROPS_KEY = 'imc_subimage_rects';
 const MAX_RECENT = 5;
 const THUMB_SIZE = 160;
+
+interface StoredRect { x: number; y: number; w: number; h: number; }
 
 interface StoredImage {
   name: string;
@@ -49,4 +52,19 @@ export function imageFromDataUrl(dataUrl: string): Promise<HTMLImageElement> {
     img.onerror = reject;
     img.src = dataUrl;
   });
+}
+
+function getCropsMap(): Record<string, StoredRect[]> {
+  try { return JSON.parse(localStorage.getItem(CROPS_KEY) || '{}'); } catch { return {}; }
+}
+
+export function saveCrops(imageName: string, rects: StoredRect[]): void {
+  const map = getCropsMap();
+  if (rects.length) map[imageName] = rects;
+  else delete map[imageName];
+  try { localStorage.setItem(CROPS_KEY, JSON.stringify(map)); } catch { /* quota */ }
+}
+
+export function loadCrops(imageName: string): StoredRect[] {
+  return getCropsMap()[imageName] || [];
 }

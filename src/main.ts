@@ -1,7 +1,7 @@
 import { CanvasEditor, Rect } from './editor';
 import { PreviewViewer } from './preview';
 import { cropToCanvas, canvasToBlob, downloadBlob, downloadAllAsZip } from './crop';
-import { saveRecent, loadRecent, imageFromDataUrl } from './storage';
+import { saveRecent, loadRecent, imageFromDataUrl, saveCrops, loadCrops } from './storage';
 
 interface SubImage {
   rect: Rect;
@@ -69,11 +69,12 @@ function openEditor(img: HTMLImageElement, name: string) {
   $('editor-section').classList.remove('hidden');
   $('image-info').textContent = `${name} — ${img.width}×${img.height}`;
 
-  // Wait for layout after unhiding before sizing the canvas
-  requestAnimationFrame(() => {
+  // Double rAF ensures the browser has fully laid out the unhidden section
+  requestAnimationFrame(() => requestAnimationFrame(() => {
     editor.setImage(img);
     editor.onSelectionChange = onSelectionChange;
-  });
+    restoreCrops();
+  }));
 
   saveRecent(name, img);
   renderSubimages();
@@ -117,6 +118,7 @@ async function addSubimage() {
   editor.clearSelection();
   hidePreview();
   renderSubimages();
+  persistCrops();
 }
 
 function removeSubimage(index: number) {
@@ -125,6 +127,26 @@ function removeSubimage(index: number) {
   // Rename remaining
   subimages.forEach((s, i) => { s.name = `${currentName}_crop_${i + 1}.png`; });
   renderSubimages();
+  persistCrops();
+}
+
+function persistCrops() {
+  saveCrops(currentName, subimages.map(s => s.rect));
+}
+
+async function restoreCrops() {
+  if (!currentImg) return;
+  const rects = loadCrops(currentName);
+  for (const rect of rects) {
+    const canvas = cropToCanvas(currentImg, rect);
+    const blob = await canvasToBlob(canvas);
+    const thumbUrl = canvas.toDataURL('image/png');
+    const idx = subimages.length + 1;
+    const name = `${currentName}_crop_${idx}.png`;
+    subimages.push({ rect: { ...rect }, thumbUrl, blob, name });
+    editor.addExistingRect(rect);
+  }
+  if (rects.length) renderSubimages();
 }
 
 async function downloadSingle(index: number) {

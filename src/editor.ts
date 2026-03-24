@@ -49,6 +49,7 @@ export class CanvasEditor {
     this.img = img;
     this.existingRects = [];
     this.selection = null;
+    this.resizeCanvas();
     this.fitToView();
   }
 
